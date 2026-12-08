@@ -46,8 +46,15 @@ class EventIn(BaseModel):
     chapter_id: Optional[str] = Field(default=None, max_length=64)
     related_episode_id: Optional[str] = Field(default=None, max_length=64)
     slot: Optional[str] = Field(default=None, max_length=64)
-    target_url: Optional[str] = None
+    target_url: Optional[str] = Field(default=None, max_length=512)
     plan: Optional[str] = Field(default=None, max_length=64)
+
+    @model_validator(mode="after")
+    def _target_url_protocol(self) -> "EventIn":
+        if self.target_url is not None and not self.target_url.startswith(
+                ("http://", "https://")):
+            raise ValueError("target_url must be an absolute http(s) URL")
+        return self
 
     @model_validator(mode="after")
     def _identity_present(self) -> "EventIn":

@@ -11,7 +11,8 @@ P95 实测。
   source app/dictionary.py by build_dictionary.py
 - app/schema.py - Pydantic 2 request models: batch ceiling 50
   (51+ -> 422), user_id or anon_id required (never openid, extra="forbid"),
-  source enum list/share/subscribe/related/external
+  source enum list/share/subscribe/related/external, target_url capped at
+  512 chars and restricted to absolute http(s) URLs
 - app/main.py - FastAPI endpoint: validate -> cleanse (clamp played_delta_sec
   to 35, drop events whose client_ts is more than 7 days from server time) ->
   enqueue -> 202 {accepted, dropped_stale, received}; full queue answers 503
@@ -53,7 +54,10 @@ whose client_ts changed) are rejected at the endpoint and never reach the
 queue. The composite UNIQUE (event_id, client_ts) on listening_events remains
 as a per-partition safety net behind the endpoint-level gate. Dedup is
 checked after the 7-day skew filter, so a legitimate retry of an event_id
-whose first attempt was skew-dropped is still accepted.
+whose first attempt was skew-dropped is still accepted. Retention: the dedup
+table can be pruned on a schedule older than the 7-day skew window (a dedup
+row only guards the skew horizon; pruning is an ops scheduler task for the
+core team and intentionally out of this ticket's scope).
 
 ## Integration points (stubs)
 

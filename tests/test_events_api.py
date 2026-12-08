@@ -248,3 +248,34 @@ async def test_source_outside_enum_rejected():
         event = make_event(source="homepage")
         r = await post_batch(client, [event])
         assert r.status_code == 422, r.text
+
+
+# --- target_url validation: length cap + http(s) protocol only ---
+async def test_target_url_oversized_rejected():
+    async with event_client() as (client, app):
+        event = make_event(event="outbound_click",
+                           target_url="https://example.com/" + "a" * 600)
+        r = await post_batch(client, [event])
+        assert r.status_code == 422, r.text
+        await app.state.queue.flush()
+        assert fetch_count() == 0
+
+
+async def test_target_url_non_http_scheme_rejected():
+    async with event_client() as (client, app):
+        event = make_event(event="outbound_click", target_url="javascript:alert(1)")
+        r = await post_batch(client, [event])
+        assert r.status_code == 422, r.text
+        await app.state.queue.flush()
+        assert fetch_count() == 0
+
+
+async def test_target_url_https_accepted_and_stored():
+    async with event_client() as (client, app):
+        event = make_event(event="outbound_click",
+                           target_url="https://example.com/guest")
+        r = await post_batch(client, [event])
+        assert r.status_code == 202, r.text
+        await app.state.queue.flush()
+        rows = fetch_all("SELECT target_url FROM listening_events")
+        assert rows[0]["target_url"] == "https://example.com/guest"
