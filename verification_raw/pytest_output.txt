@@ -1,7 +1,7 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- D:\tmp\delivery-venvs\2795\Scripts\python.exe
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- <venv>\Scripts\python.exe
 cachedir: .pytest_cache
-rootdir: D:\WorkBuddyProjects\clawhunt\deliverables\2795_podcast_listening_events
+rootdir: <repo-root>
 configfile: pytest.ini
 plugins: anyio-4.16.0
 collecting ... collected 26 items
