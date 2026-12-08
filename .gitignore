@@ -5,3 +5,5 @@ __pycache__/
 evidence/
 solution_text.txt
 *precheck_bak*
+evidence/submit_*.py
+*.precheck_bak_*.docx
