@@ -1,0 +1,46 @@
+ total 
+-------
+ 10000
+(1 row)
+
+                                                  Partitioned table "public.listening_events"
+       Column       |           Type           | Collation | Nullable |      Default      | Storage  | Compression | Stats target | Description 
+--------------------+--------------------------+-----------+----------+-------------------+----------+-------------+--------------+-------------
+ id                 | uuid                     |           | not null | gen_random_uuid() | plain    |             |              | 
+ event_id           | uuid                     |           | not null |                   | plain    |             |              | 
+ event              | character varying(32)    |           | not null |                   | extended |             |              | 
+ user_id            | character varying(64)    |           |          |                   | extended |             |              | 
+ anon_id            | character varying(64)    |           |          |                   | extended |             |              | 
+ session_id         | character varying(64)    |           | not null |                   | extended |             |              | 
+ episode_id         | character varying(64)    |           | not null |                   | extended |             |              | 
+ client_ts          | timestamp with time zone |           | not null |                   | plain    |             |              | 
+ page               | character varying(128)   |           |          |                   | extended |             |              | 
+ source             | character varying(16)    |           |          |                   | extended |             |              | 
+ position_sec       | double precision         |           |          |                   | plain    |             |              | 
+ played_delta_sec   | double precision         |           |          |                   | plain    |             |              | 
+ from_sec           | double precision         |           |          |                   | plain    |             |              | 
+ to_sec             | double precision         |           |          |                   | plain    |             |              | 
+ duration_sec       | double precision         |           |          |                   | plain    |             |              | 
+ chapter_id         | character varying(64)    |           |          |                   | extended |             |              | 
+ related_episode_id | character varying(64)    |           |          |                   | extended |             |              | 
+ slot               | character varying(64)    |           |          |                   | extended |             |              | 
+ target_url         | text                     |           |          |                   | extended |             |              | 
+ plan               | character varying(64)    |           |          |                   | extended |             |              | 
+ org_id             | uuid                     |           |          |                   | plain    |             |              | 
+ site_id            | uuid                     |           |          |                   | plain    |             |              | 
+ created_at         | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+ created_by         | uuid                     |           |          |                   | plain    |             |              | 
+ updated_at         | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+ deleted_at         | timestamp with time zone |           |          |                   | plain    |             |              | 
+Partition key: RANGE (client_ts)
+Indexes:
+    "listening_events_pk" PRIMARY KEY, btree (id, client_ts)
+    "uq_listening_events_event_client_ts" UNIQUE, btree (event_id, client_ts)
+Check constraints:
+    "listening_events_event_enum" CHECK (event::text = ANY (ARRAY['episode_view'::character varying, 'play_start'::character varying, 'heartbeat'::character varying, 'pause'::character varying, 'seek'::character varying, 'complete'::character varying, 'chapter_click'::character varying, 'related_exposure'::character varying, 'related_click'::character varying, 'intro_request_click'::character varying, 'outbound_click'::character varying, 'subscribe_click'::character varying]::text[]))
+    "listening_events_identity" CHECK (user_id IS NOT NULL OR anon_id IS NOT NULL)
+    "listening_events_source_enum" CHECK (source::text = ANY (ARRAY['list'::character varying, 'share'::character varying, 'subscribe'::character varying, 'related'::character varying, 'external'::character varying]::text[]))
+Partitions: listening_events_2026_12 FOR VALUES FROM ('2026-12-01 00:00:00+08') TO ('2027-01-01 00:00:00+08'),
+            listening_events_2027_01 FOR VALUES FROM ('2027-01-01 00:00:00+08') TO ('2027-02-01 00:00:00+08'),
+            listening_events_default DEFAULT
+

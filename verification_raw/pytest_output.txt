@@ -1,0 +1,34 @@
+============================= test session starts =============================
+platform win32 -- Python 3.13.14, pytest-9.2.0, pluggy-1.7.0 -- <venv>\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: <repo-root>
+configfile: pytest.ini
+plugins: anyio-4.16.0
+collecting ... collected 24 items
+
+tests/test_dictionary.py::test_dictionary_covers_all_12_events[asyncio] PASSED [  4%]
+tests/test_dictionary.py::test_dictionary_examples_parse_and_carry_required_fields[asyncio] PASSED [  8%]
+tests/test_dictionary.py::test_dictionary_heartbeat_row_carries_position_and_delta[asyncio] PASSED [ 12%]
+tests/test_dictionary.py::test_dictionary_no_openid_anywhere[asyncio] PASSED [ 16%]
+tests/test_dictionary.py::test_dictionary_seek_and_complete_fields[asyncio] PASSED [ 20%]
+tests/test_events_api.py::test_ac1_duplicate_event_id_stores_one_row PASSED [ 25%]
+tests/test_events_api.py::test_ac1_in_batch_duplicate_keeps_other_events PASSED [ 29%]
+tests/test_events_api.py::test_ac1_duplicate_with_different_payload_keeps_first PASSED [ 33%]
+tests/test_events_api.py::test_ac2_played_delta_sec_120_stored_as_35 PASSED [ 37%]
+tests/test_events_api.py::test_ac2_missing_played_delta_stored_as_0 PASSED [ 41%]
+tests/test_events_api.py::test_ac3_batch_of_51_returns_422_and_nothing_queued PASSED [ 45%]
+tests/test_events_api.py::test_ac3_batch_of_exactly_50_accepted PASSED   [ 50%]
+tests/test_events_api.py::test_ac3_empty_batch_returns_422 PASSED        [ 54%]
+tests/test_events_api.py::test_stale_event_dropped PASSED                [ 58%]
+tests/test_events_api.py::test_identity_required_neither_user_nor_anon_rejected PASSED [ 62%]
+tests/test_events_api.py::test_openid_extra_field_rejected PASSED        [ 66%]
+tests/test_events_api.py::test_logged_in_user_without_anon_id_accepted PASSED [ 70%]
+tests/test_events_api.py::test_partition_routing_across_months PASSED    [ 75%]
+tests/test_events_api.py::test_source_outside_enum_rejected PASSED       [ 79%]
+tests/test_queue_and_boundaries.py::test_queue_put_is_atomic_when_full PASSED [ 83%]
+tests/test_queue_and_boundaries.py::test_queue_full_maps_to_503_and_enqueues_nothing PASSED [ 87%]
+tests/test_queue_and_boundaries.py::test_writer_retries_transient_insert_failures PASSED [ 91%]
+tests/test_queue_and_boundaries.py::test_future_timestamp_beyond_skew_window_dropped PASSED [ 95%]
+tests/test_queue_and_boundaries.py::test_exactly_seven_days_skew_is_kept PASSED [100%]
+
+============================= 24 passed in 10.91s =============================
