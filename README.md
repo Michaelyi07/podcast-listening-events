@@ -40,22 +40,20 @@ Environment variables (all optional, defaults shown): EVENTS_DSN,
 EVENTS_MAX_BATCH_SIZE=50, EVENTS_PLAYED_DELTA_CLAMP_SEC=35,
 EVENTS_SKEW_MAX_DAYS=7, EVENTS_QUEUE_MAXSIZE=10000, EVENTS_WRITER_BATCH_SIZE=500.
 
-## Deduplication key on a partitioned table (design note)
+## Deduplication on a partitioned table (design note)
 
 PostgreSQL 16 requires every unique index on a partitioned table to include
-the partition key. The deduplication index is therefore
-UNIQUE (event_id, client_ts), and the writer uses
-ON CONFLICT (event_id, client_ts) DO NOTHING. Retries carry the same event_id
-with the same client_ts (the event payload, including client_ts, is generated
-once by the client), so under the retry semantics this is equivalent to a
-global event_id unique key: the same event_id reported twice results in one
-row (covered by three tests, including a duplicate inside one batch and a
-duplicate with a different payload that never overwrites the first row).
-Residual risk, by contract: the server enforces (event_id, client_ts);
-enforcing a strictly global event_id key would require a non-partitioned
-table. A client that reports the same event_id with a *different* client_ts
-(and a different month) would store two rows - clients must therefore resend
-the original payload unchanged on retry, per the dictionary.
+the partition key, so a global UNIQUE (event_id) cannot live on the
+partitioned listening_events table itself. Global server-side deduplication
+(服务端按 event_id 去重) is enforced by the small non-partitioned table
+listening_event_dedup (event_id PRIMARY KEY): the endpoint inserts the
+batch's event_ids with ON CONFLICT (event_id) DO NOTHING RETURNING and only
+events whose insert returns a row are accepted; duplicates (including retries
+whose client_ts changed) are rejected at the endpoint and never reach the
+queue. The composite UNIQUE (event_id, client_ts) on listening_events remains
+as a per-partition safety net behind the endpoint-level gate. Dedup is
+checked after the 7-day skew filter, so a legitimate retry of an event_id
+whose first attempt was skew-dropped is still accepted.
 
 ## Integration points (stubs)
 

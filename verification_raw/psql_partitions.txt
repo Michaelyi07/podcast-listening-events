@@ -1,6 +1,11 @@
- total 
--------
- 10000
+ events 
+--------
+  10000
+(1 row)
+
+ dedup_entries 
+---------------
+         10000
 (1 row)
 
                                                   Partitioned table "public.listening_events"

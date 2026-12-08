@@ -1,3 +1,4 @@
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 0001_listening_events, create listening_events monthly-partitioned table
+INFO  [alembic.runtime.migration] Running upgrade 0001_listening_events -> 0002_event_dedup, add global event_id dedup table

@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-08T12:41:59.044045+00:00",
+  "measured_at": "2026-12-08T12:52:39.835700+00:00",
   "path": "POST /api/mini/podcast/events",
   "measurement": "ASGI ingestion path (validation + cleansing + enqueue + response); async DB writes excluded",
   "n_batches": 200,
@@ -7,11 +7,11 @@
   "status_counts": {
     "202": 200
   },
-  "p50_ms": 3.284,
-  "p95_ms": 6.096,
-  "p99_ms": 6.475,
-  "max_ms": 6.733,
-  "mean_ms": 3.849,
+  "p50_ms": 13.977,
+  "p95_ms": 49.528,
+  "p99_ms": 258.561,
+  "max_ms": 325.836,
+  "mean_ms": 21.905,
   "threshold_ms": 100.0,
   "p95_pass": true
 }

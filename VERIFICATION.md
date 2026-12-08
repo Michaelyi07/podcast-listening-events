@@ -28,11 +28,14 @@ Output (verbatim, from verification_raw/alembic_upgrade.txt):
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 0001_listening_events, create listening_events monthly-partitioned table
+INFO  [alembic.runtime.migration] Running upgrade 0001_listening_events -> 0002_event_dedup, add global event_id dedup table
 ```
 
-The migration creates listening_events PARTITION BY RANGE (client_ts) with
+Migration 0001 creates listening_events PARTITION BY RANGE (client_ts) with
 UNIQUE (event_id, client_ts), the 2026-12 and 2027-01 monthly partitions and a
-default partition (see section 4 for the \d+ output).
+default partition; migration 0002 creates the non-partitioned
+listening_event_dedup table that carries the global UNIQUE (event_id) key
+(see section 4 for the \d+ output).
 
 ## 2. Test suite (pytest, real PG16 database behind the API)
 
@@ -49,41 +52,45 @@ cachedir: .pytest_cache
 rootdir: <repo-root>
 configfile: pytest.ini
 plugins: anyio-4.16.0
-collecting ... collected 24 items
+collecting ... collected 26 items
 
-tests/test_dictionary.py::test_dictionary_covers_all_12_events[asyncio] PASSED [  4%]
-tests/test_dictionary.py::test_dictionary_examples_parse_and_carry_required_fields[asyncio] PASSED [  8%]
-tests/test_dictionary.py::test_dictionary_heartbeat_row_carries_position_and_delta[asyncio] PASSED [ 12%]
-tests/test_dictionary.py::test_dictionary_no_openid_anywhere[asyncio] PASSED [ 16%]
-tests/test_dictionary.py::test_dictionary_seek_and_complete_fields[asyncio] PASSED [ 20%]
-tests/test_events_api.py::test_ac1_duplicate_event_id_stores_one_row PASSED [ 25%]
-tests/test_events_api.py::test_ac1_in_batch_duplicate_keeps_other_events PASSED [ 29%]
-tests/test_events_api.py::test_ac1_duplicate_with_different_payload_keeps_first PASSED [ 33%]
-tests/test_events_api.py::test_ac2_played_delta_sec_120_stored_as_35 PASSED [ 37%]
-tests/test_events_api.py::test_ac2_missing_played_delta_stored_as_0 PASSED [ 41%]
-tests/test_events_api.py::test_ac3_batch_of_51_returns_422_and_nothing_queued PASSED [ 45%]
-tests/test_events_api.py::test_ac3_batch_of_exactly_50_accepted PASSED [ 50%]
-tests/test_events_api.py::test_ac3_empty_batch_returns_422 PASSED [ 54%]
-tests/test_events_api.py::test_stale_event_dropped PASSED [ 58%]
-tests/test_events_api.py::test_identity_required_neither_user_nor_anon_rejected PASSED [ 62%]
-tests/test_events_api.py::test_openid_extra_field_rejected PASSED [ 66%]
-tests/test_events_api.py::test_logged_in_user_without_anon_id_accepted PASSED [ 70%]
-tests/test_events_api.py::test_partition_routing_across_months PASSED [ 75%]
-tests/test_events_api.py::test_source_outside_enum_rejected PASSED [ 79%]
-tests/test_queue_and_boundaries.py::test_queue_put_is_atomic_when_full PASSED [ 83%]
-tests/test_queue_and_boundaries.py::test_queue_full_maps_to_503_and_enqueues_nothing PASSED [ 87%]
-tests/test_queue_and_boundaries.py::test_writer_retries_transient_insert_failures PASSED [ 91%]
-tests/test_queue_and_boundaries.py::test_future_timestamp_beyond_skew_window_dropped PASSED [ 95%]
+tests/test_dictionary.py::test_dictionary_covers_all_12_events[asyncio] PASSED [  3%]
+tests/test_dictionary.py::test_dictionary_examples_parse_and_carry_required_fields[asyncio] PASSED [  7%]
+tests/test_dictionary.py::test_dictionary_heartbeat_row_carries_position_and_delta[asyncio] PASSED [ 11%]
+tests/test_dictionary.py::test_dictionary_no_openid_anywhere[asyncio] PASSED [ 15%]
+tests/test_dictionary.py::test_dictionary_seek_and_complete_fields[asyncio] PASSED [ 19%]
+tests/test_events_api.py::test_ac1_duplicate_event_id_stores_one_row PASSED [ 23%]
+tests/test_events_api.py::test_ac1_in_batch_duplicate_keeps_other_events PASSED [ 26%]
+tests/test_events_api.py::test_ac1_duplicate_with_different_payload_keeps_first PASSED [ 30%]
+tests/test_events_api.py::test_ac1_retry_with_regenerated_client_ts_stores_one_row PASSED [ 34%]
+tests/test_events_api.py::test_ac1_in_batch_duplicate_with_shifted_ts_stores_one_row PASSED [ 38%]
+tests/test_events_api.py::test_ac2_played_delta_sec_120_stored_as_35 PASSED [ 42%]
+tests/test_events_api.py::test_ac2_missing_played_delta_stored_as_0 PASSED [ 46%]
+tests/test_events_api.py::test_ac3_batch_of_51_returns_422_and_nothing_queued PASSED [ 50%]
+tests/test_events_api.py::test_ac3_batch_of_exactly_50_accepted PASSED [ 53%]
+tests/test_events_api.py::test_ac3_empty_batch_returns_422 PASSED [ 57%]
+tests/test_events_api.py::test_stale_event_dropped PASSED [ 61%]
+tests/test_events_api.py::test_identity_required_neither_user_nor_anon_rejected PASSED [ 65%]
+tests/test_events_api.py::test_openid_extra_field_rejected PASSED [ 69%]
+tests/test_events_api.py::test_logged_in_user_without_anon_id_accepted PASSED [ 73%]
+tests/test_events_api.py::test_partition_routing_across_months PASSED [ 76%]
+tests/test_events_api.py::test_source_outside_enum_rejected PASSED [ 80%]
+tests/test_queue_and_boundaries.py::test_queue_put_is_atomic_when_full PASSED [ 84%]
+tests/test_queue_and_boundaries.py::test_queue_full_maps_to_503_and_enqueues_nothing PASSED [ 88%]
+tests/test_queue_and_boundaries.py::test_writer_retries_transient_insert_failures PASSED [ 92%]
+tests/test_queue_and_boundaries.py::test_future_timestamp_beyond_skew_window_dropped PASSED [ 96%]
 tests/test_queue_and_boundaries.py::test_exactly_seven_days_skew_is_kept PASSED [100%]
 
-============================== 24 passed in 10.91s ==============================
+============================== 26 passed in 15.10s ==============================
 ```
 
-Mutation checks performed during development: (a) removing the ON CONFLICT
-(event_id, client_ts) DO NOTHING clause from app/queue.py makes the three AC1
-tests fail; (b) breaking the QueueFull translation in app/queue.py (letting
-asyncio.QueueFull escape the endpoint) makes the 503-mapping test fail with
-HTTP 500. Both clauses were restored and the suite re-run green.
+Mutation checks performed during development: (a) removing the global
+deduplication filter in app/main.py makes
+test_ac1_retry_with_regenerated_client_ts_stores_one_row fail (a retry that
+regenerates client_ts would store a second row); (b) removing the ON CONFLICT
+(event_id, client_ts) DO NOTHING clause makes the AC1 tests fail; (c)
+breaking the QueueFull translation makes the 503-mapping test fail with
+HTTP 500. All clauses restored, suite re-run green.
 
 ## 3. P95 ingestion latency
 
@@ -96,26 +103,31 @@ results/p95_result.json (verbatim copy):
 
 ```
 {
-  "measured_at": "2026-12-08T12:41:59.044045+00:00",
-  "path": "POST /api/mini/podcast/events",
-  "measurement": "ASGI ingestion path (validation + cleansing + enqueue + response); async DB writes excluded",
-  "n_batches": 200,
-  "events_per_batch": 50,
-  "status_counts": {"202": 200},
-  "p50_ms": 3.284,
-  "p95_ms": 6.096,
-  "p99_ms": 6.475,
-  "max_ms": 6.733,
-  "mean_ms": 3.849,
-  "threshold_ms": 100.0,
-  "p95_pass": true
+ "measured_at": "2026-12-08T12:52:39.835700+00:00",
+ "path": "POST /api/mini/podcast/events",
+ "measurement": "ASGI ingestion path (validation + cleansing + enqueue + response); async DB writes excluded",
+ "n_batches": 200,
+ "events_per_batch": 50,
+ "status_counts": {
+  "202": 200
+ },
+ "p50_ms": 13.977,
+ "p95_ms": 49.528,
+ "p99_ms": 258.561,
+ "max_ms": 325.836,
+ "mean_ms": 21.905,
+ "threshold_ms": 100.0,
+ "p95_pass": true
 }
 ```
 
 (The full captured stdout of the same run is shipped in
 verification_raw/loadtest_stdout.txt; after the run, every event reached the
 database: SELECT COUNT(*) FROM listening_events returned 10000 = 200 batches
-x 50 events, shown in verification_raw/psql_partitions.txt.)
+x 50 events, and listening_event_dedup carries the same 10000 event_ids -
+both shown in verification_raw/psql_partitions.txt. P95 49.5 ms is well under
+the 100 ms budget; the dedup table round-trip added latency versus a
+dedup-less path and the trade-off is documented in README.md.)
 
 ## 4. Partitioned table structure (psql \d+ listening_events)
 
@@ -148,13 +160,19 @@ listening_events_2027_01).
 
 ## How the acceptance criteria map to the evidence above
 
-1. "同一 event_id 上报两次只入库一条（有测试）" - unique index
-   uq_listening_events_event_client_ts + ON CONFLICT (event_id, client_ts)
-   DO NOTHING (section 4); retries carry the same event_id with the same
-   client_ts, so duplicates converge to one row; tests test_ac1_* (section 2);
-   PostgreSQL 16 requires the partition key inside every unique index of a
-   partitioned table, which is why the index is (event_id, client_ts) - the
-   rationale and the retry semantics are documented in README.md.
+1. "同一 event_id 上报两次只入库一条（有测试）" - global server-side
+   deduplication on event_id (订单原文: 服务端按 event_id 去重): the endpoint
+   inserts each batch's event_ids into listening_event_dedup (non-partitioned
+   PRIMARY KEY event_id) with ON CONFLICT DO NOTHING RETURNING and only fresh
+   ids are enqueued; duplicates - including retries that regenerate client_ts
+   and duplicates inside one batch - are rejected at the endpoint. The
+   partitioned listening_events table additionally carries
+   uq_listening_events_event_client_ts as a per-partition safety net
+   (PostgreSQL 16 requires the partition key inside every unique index of a
+   partitioned table, which is why the global key lives in the dedup table).
+   Tests test_ac1_* (section 2) cover identical retries, regenerated
+   client_ts retries, in-batch duplicates and different-payload duplicates;
+   mutation check (a) proves the gate is real (section 2).
 2. "played_delta_sec=120 的心跳入库后为 35（有测试）" - clamp in
    app/cleansing.py applied before enqueueing; test_ac2_* asserts the stored
    rows: 120 -> 35, 20 -> 20, -5 -> 0, missing -> 0 (section 2).

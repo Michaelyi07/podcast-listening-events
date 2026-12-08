@@ -43,7 +43,8 @@ async def test_ac1_in_batch_duplicate_keeps_other_events():
         other = make_event()
         r = await post_batch(client, [dup, dict(dup), other])
         assert r.status_code == 202, r.text
-        assert r.json()["accepted"] == 3
+        assert r.json()["accepted"] == 2
+        assert r.json()["deduped"] == 1
         await app.state.queue.flush()
         assert fetch_count(dup["event_id"]) == 1
         assert fetch_count(other["event_id"]) == 1
@@ -66,6 +67,41 @@ async def test_ac1_duplicate_with_different_payload_keeps_first():
             "WHERE event_id = :e", {"e": event["event_id"]})
         assert len(rows) == 1
         assert rows[0]["played_delta_sec"] == 30.0  # first row wins
+
+
+# AC1: retry with a regenerated client_ts (clock drift / client regenerates
+# the timestamp on retry) still deduplicates globally on event_id.
+async def test_ac1_retry_with_regenerated_client_ts_stores_one_row():
+    async with event_client() as (client, app):
+        event = make_event()
+        retry = dict(event)
+        retry["client_ts"] = (datetime.now(timezone.utc)
+                              + timedelta(seconds=3)).isoformat()
+        r1 = await post_batch(client, [event])
+        r2 = await post_batch(client, [retry])
+        assert r1.status_code == 202 and r2.status_code == 202
+        assert r2.json()["deduped"] == 1  # second report rejected as duplicate
+        await app.state.queue.flush()
+        rows = fetch_all("SELECT * FROM listening_events WHERE event_id = :e",
+                         {"e": event["event_id"]})
+        assert len(rows) == 1
+
+
+# In-batch duplicate with different client_ts also converges to one row.
+async def test_ac1_in_batch_duplicate_with_shifted_ts_stores_one_row():
+    async with event_client() as (client, app):
+        event = make_event()
+        shifted = dict(event)
+        shifted["client_ts"] = (datetime.now(timezone.utc)
+                                + timedelta(seconds=1)).isoformat()
+        other = make_event()
+        r = await post_batch(client, [event, shifted, other])
+        assert r.status_code == 202, r.text
+        assert r.json()["deduped"] == 1
+        await app.state.queue.flush()
+        assert fetch_count(event["event_id"]) == 1
+        assert fetch_count(other["event_id"]) == 1
+        assert fetch_count() == 2
 
 
 # --- AC2: played_delta_sec=120 的心跳入库后为 35（有测试） ---
